@@ -20,6 +20,7 @@ export default function Home() {
 
     return (
         <div>
+            <h1>Test check</h1>
             {pieces.map((piece) => (<p key={piece.id}>{piece.title}</p>))}
         </div>
     )

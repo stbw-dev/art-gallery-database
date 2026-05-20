@@ -1,17 +1,20 @@
 import { useState, useEffect } from 'react'
+import placeholder from '/camera.png'
 
 export default function Home() {
     const [pieces, setPieces] = useState([]);
+    const [artist, setArtist] = useState("");
+    const [title, setTitle] = useState("");
 
     useEffect(() => {
         async function getData() {
             try {
-            const req = await fetch("/api/proxy?artist=picasso")
+            const req = await fetch("/api/proxy")
             const res = await req.json();
 
             setPieces(res);
             } catch (error) {
-                error.log("error");
+                console.error(error);
             }
         }
 

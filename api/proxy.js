@@ -1,27 +1,37 @@
-import dotenv from "dotenv";
-process.env.DOTENV_CONFIG_QUIET = "true";
-dotenv.config({path: "../.env.local" });
-
 export default async function handleReq(req, res) {
-    const { type, query } = req.query;
-    let searchUrl = ""; 
+    const { type, query, page = 1, id } = req.query;
+    let searchUrl = "";
+
+    // node backend proxy for serving API requests from the frontend, don't want to expose API key
 
     const API_KEY = process.env.API_KEY;
 
-    if (!type && !query) {
-        // default
-        searchUrl = `https://api.harvardartmuseums.org/object?size=10&apikey=${API_KEY}`;
+    if (!type && !query && !id) {
+        searchUrl = `https://api.harvardartmuseums.org/object?page=${page}&size=24&apikey=${API_KEY}`; // default
     } else if (type === "artist") {
-        searchUrl = `https://api.harvardartmuseums.org/object?person=${encodeURIComponent(query)}&apikey=${API_KEY}`
+        searchUrl = `https://api.harvardartmuseums.org/object?q=people.name:${encodeURIComponent(query)}&page=${page}&size=24&apikey=${API_KEY}`;
     } else if (type === "title") {
-        searchUrl = `https://api.harvardartmuseums.org/object?title=${encodeURIComponent(query)}&apikey=${API_KEY}`
+        searchUrl = `https://api.harvardartmuseums.org/object?title=${encodeURIComponent(query)}&page=${page}&size=24&apikey=${API_KEY}`;
+    } else if (id) {
+        searchUrl = `https://api.harvardartmuseums.org/object/${id}?apikey=${API_KEY}`; // for retrieving individual entities
     } else {
         return res.status(400).json({ error: "Invalid or missing search parameters" });
     }
 
     try {
         const searchRes = await fetch(searchUrl);
+
+        if (!searchRes.ok) {
+            return res.status(searchRes.status).json({
+                error: "Harvard API request failed",
+            });
+        }
+
         const searchData = await searchRes.json();
+
+        if (id) {
+            return res.status(200).json(searchData);
+        }
 
         if (!searchData.records || searchData.records.length === 0){
             // error
